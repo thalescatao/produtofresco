@@ -1840,10 +1840,11 @@
     const isValidTerminalPct = value => Number.isInteger(value) && (value === 0 || (value >= TERMINAL_MIN_PRACTICAL && value <= 33));
     const terminalPctToSlider = pct => (pct === 0 ? TERMINAL_ZERO_SLIDER_VAL : pct);
     const maxCurvatureFor = fPct => (fPct === 0 ? 3 : 2);
+    const minSubdivisionsFor = (fPct, tPct) => 1 + (fPct === 0 ? 1 : 0) + (tPct === 0 ? 1 : 0);
     let freshnessPct = isValidFreshnessPct(savedCurveSettings.freshnessPct) ? savedCurveSettings.freshnessPct : 25;
     let terminalPct = isValidTerminalPct(savedCurveSettings.terminalPct) ? savedCurveSettings.terminalPct : 30;
     let curvature = Number.isFinite(savedCurveSettings.curvature) && savedCurveSettings.curvature >= 1 && savedCurveSettings.curvature <= maxCurvatureFor(freshnessPct) ? savedCurveSettings.curvature : 1.5;
-    let subdivisions = Number.isInteger(savedCurveSettings.subdivisions) && savedCurveSettings.subdivisions >= 1 && savedCurveSettings.subdivisions <= 5 ? savedCurveSettings.subdivisions : 3;
+    let subdivisions = Number.isInteger(savedCurveSettings.subdivisions) && savedCurveSettings.subdivisions >= 1 && savedCurveSettings.subdivisions <= 5 ? Math.max(minSubdivisionsFor(freshnessPct, terminalPct), savedCurveSettings.subdivisions) : 3;
     let subdivisionsEnabled = savedCurveSettings.subdivisionsEnabled === true;
     let selected = null;
     let hovered = null;
@@ -2005,7 +2006,9 @@
             if (isValidTerminalPct(cs.terminalPct)) terminalPct = cs.terminalPct;
             if (Number.isFinite(cs.curvature) && cs.curvature >= 1 && cs.curvature <= maxCurvatureFor(freshnessPct)) curvature = cs.curvature;
             else if (curvature > maxCurvatureFor(freshnessPct)) curvature = maxCurvatureFor(freshnessPct);
-            if (Number.isInteger(cs.subdivisions) && cs.subdivisions >= 1 && cs.subdivisions <= 5) subdivisions = cs.subdivisions;
+            const importedMinSub = minSubdivisionsFor(freshnessPct, terminalPct);
+            if (Number.isInteger(cs.subdivisions) && cs.subdivisions >= 1 && cs.subdivisions <= 5) subdivisions = Math.max(importedMinSub, cs.subdivisions);
+            else if (subdivisions < importedMinSub) subdivisions = importedMinSub;
             if (typeof cs.subdivisionsEnabled === 'boolean') subdivisionsEnabled = cs.subdivisionsEnabled;
             saveCurveSettings();
           }
@@ -2871,6 +2874,15 @@
       positionSliderValue(curvatureSlider, curvatureValueDisplay);
     }
 
+    function syncSubdivisionsBounds() {
+      const minSub = minSubdivisionsFor(freshnessPct, terminalPct);
+      subdivisionsSlider.min = String(minSub);
+      if (subdivisions < minSub) subdivisions = minSub;
+      subdivisionsSlider.value = String(subdivisions);
+      subdivisionsValueDisplay.textContent = String(subdivisions);
+      positionSliderValue(subdivisionsSlider, subdivisionsValueDisplay);
+    }
+
     function bindDetentZeroSlider({ slider, display, minPractical, zeroSliderVal, getPct, setPct, onChange }) {
       let pointerActive = false;
       let allowZeroThisGesture = false;
@@ -2912,6 +2924,7 @@
       getPct: () => terminalPct,
       setPct: value => { terminalPct = value; },
       onChange: () => {
+        syncSubdivisionsBounds();
         updateExtremeFootnotes();
         saveCurveSettings();
         drawChart();
@@ -2927,6 +2940,7 @@
       setPct: value => { freshnessPct = value; },
       onChange: () => {
         syncCurvatureBounds();
+        syncSubdivisionsBounds();
         updateExtremeFootnotes();
         saveCurveSettings();
         drawChart();
@@ -2950,12 +2964,11 @@
     freshnessDaysSlider.setAttribute('aria-valuetext', `${freshnessPct}%`);
     terminalDaysSlider.value = String(terminalPctToSlider(terminalPct));
     terminalDaysSlider.setAttribute('aria-valuetext', `${terminalPct}%`);
-    subdivisionsSlider.value = String(subdivisions);
     freshnessDaysValueDisplay.textContent = `${freshnessPct}%`;
     terminalDaysValueDisplay.textContent = `${terminalPct}%`;
     syncCurvatureBounds();
+    syncSubdivisionsBounds();
     updateExtremeFootnotes();
-    subdivisionsValueDisplay.textContent = String(subdivisions);
     function updateSubdivisionsToggle() {
       subdivisionsToggle.setAttribute('aria-pressed', String(subdivisionsEnabled));
     }
