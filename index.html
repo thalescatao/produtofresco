@@ -107,6 +107,9 @@
       --slider-thumb: #3f3b37;
       --slider-thumb-hover: #24211e;
       --slider-ring: #f9f8f6;
+      --slider-cutout: var(--canvas);
+      --freshness-zero-dot: #217d91;
+      --terminal-zero-dot: #c92a2a;
       --scrollbar-thumb: #bbb5ad;
       --shadow: 0 12px 36px rgb(0 0 0 / 5%);
       --radius-panel: 18px;
@@ -130,6 +133,8 @@
         --slider-thumb: #cbc6c0;
         --slider-thumb-hover: #e4dfd9;
         --slider-ring: #171615;
+        --freshness-zero-dot: #45bcd4;
+        --terminal-zero-dot: #f04444;
         --scrollbar-thumb: #4d4944;
         --shadow: 0 16px 42px rgb(0 0 0 / 26%);
       }
@@ -438,20 +443,69 @@
       background: var(--slider-track);
     }
 
-    #freshness-days::-webkit-slider-runnable-track {
-      background: linear-gradient(90deg, #4fae6c 0%, #e5be48 52%, #dc5d55 100%);
+    .curvature-line.is-segmented input[type="range"] {
+      position: relative;
+      z-index: 1;
     }
 
-    #freshness-days::-moz-range-track {
-      background: linear-gradient(90deg, #4fae6c 0%, #e5be48 52%, #dc5d55 100%);
-    }
-
+    #freshness-days::-webkit-slider-runnable-track,
     #terminal-days::-webkit-slider-runnable-track {
+      background: transparent;
+    }
+
+    #freshness-days::-moz-range-track,
+    #terminal-days::-moz-range-track {
+      background: transparent;
+    }
+
+    .slider-track-segmented {
+      position: absolute;
+      top: 6px;
+      left: 0;
+      right: 0;
+      height: 6px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .slider-main-track {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+    }
+
+    .slider-zero-dot {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      box-shadow: 0 0 0 3px var(--slider-cutout);
+    }
+
+    .slider-track-freshness .slider-zero-dot {
+      background: var(--freshness-zero-dot);
+    }
+
+    .slider-track-freshness .slider-main-track {
+      background: linear-gradient(90deg, #4fae6c 0%, #e5be48 52%, #dc5d55 100%);
+    }
+
+    .slider-track-terminal .slider-zero-dot {
+      background: var(--terminal-zero-dot);
+    }
+
+    .slider-track-terminal .slider-main-track {
       background: linear-gradient(90deg, #dc5d55 0%, #e5be48 48%, #4fae6c 100%);
     }
 
-    #terminal-days::-moz-range-track {
-      background: linear-gradient(90deg, #dc5d55 0%, #e5be48 48%, #4fae6c 100%);
+    .curvature-line.is-at-zero-freshness .curvature-value {
+      color: var(--freshness-zero-dot);
+    }
+
+    .curvature-line.is-at-zero-terminal .curvature-value {
+      color: var(--terminal-zero-dot);
     }
 
     .curvature-line input[type="range"]::-webkit-slider-thumb {
@@ -1275,6 +1329,7 @@
       }
 
       .curve-controls {
+        --slider-cutout: var(--paper);
         grid-column: 1 / -1;
         grid-row: 2;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1500,11 +1555,11 @@
         <div class="curve-controls">
           <div class="curve-control">
             <label for="freshness-days"><span class="param-label-text">Período de frescor<sup class="param-footnote-ref" id="freshness-footnote-ref" hidden>1</sup></span></label>
-            <div class="curvature-line"><input id="freshness-days" type="range" min="20" max="50" step="1" value="25" aria-label="Percentual da validade em que o preço permanece no máximo após a produção"><span class="curvature-value" id="freshness-days-value">25%</span></div>
+            <div class="curvature-line is-segmented" id="freshness-line"><span class="slider-track-segmented slider-track-freshness" aria-hidden="true"><span class="slider-main-track"></span><span class="slider-zero-dot"></span></span><input id="freshness-days" type="range" min="14" max="50" step="1" value="25" aria-label="Percentual da validade em que o preço permanece no máximo após a produção" aria-valuetext="25%"><span class="curvature-value" id="freshness-days-value">25%</span></div>
           </div>
           <div class="curve-control">
             <label for="terminal-days"><span class="param-label-text">Prazo final de venda<sup class="param-footnote-ref" id="terminal-footnote-ref" hidden>2</sup></span></label>
-            <div class="curvature-line"><input id="terminal-days" type="range" min="0" max="33" step="1" value="30" aria-label="Percentual final da validade em que o preço permanece no mínimo"><span class="curvature-value" id="terminal-days-value">30%</span></div>
+            <div class="curvature-line is-segmented" id="terminal-line"><span class="slider-track-segmented slider-track-terminal" aria-hidden="true"><span class="slider-main-track"></span><span class="slider-zero-dot"></span></span><input id="terminal-days" type="range" min="9" max="33" step="1" value="30" aria-label="Percentual final da validade em que o preço permanece no mínimo" aria-valuetext="30%"><span class="curvature-value" id="terminal-days-value">30%</span></div>
           </div>
           <div class="curve-control curvature-control">
             <label for="curvature">Fator de curvatura</label>
@@ -1776,9 +1831,18 @@
     }, { passive: true });
     let maxDays = 30;
     let rangeProductSignature = null;
-    let freshnessPct = Number.isInteger(savedCurveSettings.freshnessPct) && savedCurveSettings.freshnessPct >= 20 && savedCurveSettings.freshnessPct <= 50 ? savedCurveSettings.freshnessPct : 25;
-    let terminalPct = Number.isInteger(savedCurveSettings.terminalPct) && savedCurveSettings.terminalPct >= 0 && savedCurveSettings.terminalPct <= 33 ? savedCurveSettings.terminalPct : 30;
-    let curvature = Number.isFinite(savedCurveSettings.curvature) && savedCurveSettings.curvature >= 1 && savedCurveSettings.curvature <= 2 ? savedCurveSettings.curvature : 1.5;
+    const FRESHNESS_MIN_PRACTICAL = 15;
+    const FRESHNESS_ZERO_SLIDER_VAL = FRESHNESS_MIN_PRACTICAL - 1;
+    const isValidFreshnessPct = value => Number.isInteger(value) && (value === 0 || (value >= FRESHNESS_MIN_PRACTICAL && value <= 50));
+    const freshnessPctToSlider = pct => (pct === 0 ? FRESHNESS_ZERO_SLIDER_VAL : pct);
+    const TERMINAL_MIN_PRACTICAL = 10;
+    const TERMINAL_ZERO_SLIDER_VAL = TERMINAL_MIN_PRACTICAL - 1;
+    const isValidTerminalPct = value => Number.isInteger(value) && (value === 0 || (value >= TERMINAL_MIN_PRACTICAL && value <= 33));
+    const terminalPctToSlider = pct => (pct === 0 ? TERMINAL_ZERO_SLIDER_VAL : pct);
+    const maxCurvatureFor = fPct => (fPct === 0 ? 3 : 2);
+    let freshnessPct = isValidFreshnessPct(savedCurveSettings.freshnessPct) ? savedCurveSettings.freshnessPct : 25;
+    let terminalPct = isValidTerminalPct(savedCurveSettings.terminalPct) ? savedCurveSettings.terminalPct : 30;
+    let curvature = Number.isFinite(savedCurveSettings.curvature) && savedCurveSettings.curvature >= 1 && savedCurveSettings.curvature <= maxCurvatureFor(freshnessPct) ? savedCurveSettings.curvature : 1.5;
     let subdivisions = Number.isInteger(savedCurveSettings.subdivisions) && savedCurveSettings.subdivisions >= 1 && savedCurveSettings.subdivisions <= 5 ? savedCurveSettings.subdivisions : 3;
     let subdivisionsEnabled = savedCurveSettings.subdivisionsEnabled === true;
     let selected = null;
@@ -1937,9 +2001,10 @@
           });
           if (data.curveSettings && typeof data.curveSettings === 'object') {
             const cs = data.curveSettings;
-            if (Number.isInteger(cs.freshnessPct) && cs.freshnessPct >= 20 && cs.freshnessPct <= 50) freshnessPct = cs.freshnessPct;
-            if (Number.isInteger(cs.terminalPct) && cs.terminalPct >= 0 && cs.terminalPct <= 33) terminalPct = cs.terminalPct;
-            if (Number.isFinite(cs.curvature) && cs.curvature >= 1 && cs.curvature <= 2) curvature = cs.curvature;
+            if (isValidFreshnessPct(cs.freshnessPct)) freshnessPct = cs.freshnessPct;
+            if (isValidTerminalPct(cs.terminalPct)) terminalPct = cs.terminalPct;
+            if (Number.isFinite(cs.curvature) && cs.curvature >= 1 && cs.curvature <= maxCurvatureFor(freshnessPct)) curvature = cs.curvature;
+            else if (curvature > maxCurvatureFor(freshnessPct)) curvature = maxCurvatureFor(freshnessPct);
             if (Number.isInteger(cs.subdivisions) && cs.subdivisions >= 1 && cs.subdivisions <= 5) subdivisions = cs.subdivisions;
             if (typeof cs.subdivisionsEnabled === 'boolean') subdivisionsEnabled = cs.subdivisionsEnabled;
             saveCurveSettings();
@@ -2540,7 +2605,9 @@
         let path = '';
         const segments = usesSubdivisions(product) ? priceSegments(product) : [];
         if (segments.length) {
-          path = `M${x(0).toFixed(2)},${y(product.max).toFixed(2)} L${x(segments[0].start).toFixed(2)},${y(product.max).toFixed(2)} `;
+          path = segments[0].start > 0
+            ? `M${x(0).toFixed(2)},${y(product.max).toFixed(2)} L${x(segments[0].start).toFixed(2)},${y(product.max).toFixed(2)} `
+            : `M${x(0).toFixed(2)},${y(segments[0].price).toFixed(2)} `;
           segments.forEach((segment, index) => {
             path += `L${x(segment.start).toFixed(2)},${y(segment.price).toFixed(2)} L${x(segment.end).toFixed(2)},${y(segment.price).toFixed(2)} `;
             if (index < segments.length - 1) path += `L${x(segment.end).toFixed(2)},${y(segments[index + 1].price).toFixed(2)} `;
@@ -2741,31 +2808,129 @@
 
     const footnoteSlot1 = document.querySelector('#footnote-slot-1');
     const footnoteSlot2 = document.querySelector('#footnote-slot-2');
+    const freshnessLineEl = document.querySelector('#freshness-line');
+    const terminalLineEl = document.querySelector('#terminal-line');
+    const FOOTNOTE_TEXTS = {
+      1: '1 - Indicado para produtos de validade mais longa.',
+      2: '2 - Use o preço de custo como mínimo e mais subdivisões.',
+      3: '3 - Opção teórica voltada para experimentação.'
+    };
 
     function updateExtremeFootnotes() {
-      const showFreshnessNote = freshnessPct === 50;
+      const showFreshnessMaxNote = freshnessPct === 50;
+      const showFreshnessZeroNote = freshnessPct === 0;
       const showTerminalNote = terminalPct === 0;
-      if (freshnessFootnoteRef) freshnessFootnoteRef.hidden = !showFreshnessNote;
+      if (freshnessFootnoteRef) {
+        freshnessFootnoteRef.textContent = showFreshnessZeroNote ? '3' : '1';
+        freshnessFootnoteRef.hidden = !(showFreshnessMaxNote || showFreshnessZeroNote);
+      }
       if (terminalFootnoteRef) terminalFootnoteRef.hidden = !showTerminalNote;
-      if (footnoteSlot1) footnoteSlot1.classList.toggle('is-hidden', !showFreshnessNote);
-      if (footnoteSlot2) footnoteSlot2.classList.toggle('is-hidden', !showTerminalNote);
+      if (freshnessLineEl) freshnessLineEl.classList.toggle('is-at-zero-freshness', showFreshnessZeroNote);
+      if (terminalLineEl) terminalLineEl.classList.toggle('is-at-zero-terminal', showTerminalNote);
+
+      let slot1Text = FOOTNOTE_TEXTS[1];
+      let slot1Visible = false;
+      let slot2Text = FOOTNOTE_TEXTS[2];
+      let slot2Visible = false;
+
+      if (showFreshnessZeroNote && showTerminalNote) {
+        slot1Text = FOOTNOTE_TEXTS[2];
+        slot1Visible = true;
+        slot2Text = FOOTNOTE_TEXTS[3];
+        slot2Visible = true;
+      } else {
+        if (showFreshnessMaxNote) {
+          slot1Text = FOOTNOTE_TEXTS[1];
+          slot1Visible = true;
+        } else if (showFreshnessZeroNote) {
+          slot1Text = FOOTNOTE_TEXTS[3];
+          slot1Visible = true;
+        }
+        if (showTerminalNote) {
+          slot2Text = FOOTNOTE_TEXTS[2];
+          slot2Visible = true;
+        }
+      }
+
+      if (footnoteSlot1) {
+        footnoteSlot1.textContent = slot1Text;
+        footnoteSlot1.classList.toggle('is-hidden', !slot1Visible);
+      }
+      if (footnoteSlot2) {
+        footnoteSlot2.textContent = slot2Text;
+        footnoteSlot2.classList.toggle('is-hidden', !slot2Visible);
+      }
     }
 
-    terminalDaysSlider.addEventListener('input', event => {
-      terminalPct = Number(event.currentTarget.value);
-      terminalDaysValueDisplay.textContent = `${terminalPct}%`;
-      positionSliderValue(terminalDaysSlider, terminalDaysValueDisplay);
-      updateExtremeFootnotes();
-      saveCurveSettings();
-      drawChart();
+    function syncCurvatureBounds() {
+      const maxCurv = maxCurvatureFor(freshnessPct);
+      curvatureSlider.max = String(maxCurv);
+      if (curvature > maxCurv) curvature = maxCurv;
+      curvatureSlider.value = String(curvature);
+      curvatureValueDisplay.textContent = curvature.toFixed(1).replace('.', ',');
+      positionSliderValue(curvatureSlider, curvatureValueDisplay);
+    }
+
+    function bindDetentZeroSlider({ slider, display, minPractical, zeroSliderVal, getPct, setPct, onChange }) {
+      let pointerActive = false;
+      let allowZeroThisGesture = false;
+
+      slider.addEventListener('pointerdown', () => {
+        pointerActive = true;
+        allowZeroThisGesture = getPct() <= minPractical;
+      });
+      const endPointer = () => { pointerActive = false; };
+      slider.addEventListener('pointerup', endPointer);
+      slider.addEventListener('pointercancel', endPointer);
+      window.addEventListener('pointerup', endPointer);
+
+      slider.addEventListener('input', event => {
+        const raw = Number(event.currentTarget.value);
+        let nextPct;
+
+        if (raw <= zeroSliderVal) {
+          nextPct = (pointerActive && !allowZeroThisGesture) ? minPractical : 0;
+        } else {
+          nextPct = raw;
+        }
+
+        const snappedSliderVal = nextPct === 0 ? zeroSliderVal : nextPct;
+        slider.value = String(snappedSliderVal);
+        slider.setAttribute('aria-valuetext', `${nextPct}%`);
+        display.textContent = `${nextPct}%`;
+        setPct(nextPct);
+        positionSliderValue(slider, display);
+        onChange();
+      });
+    }
+
+    bindDetentZeroSlider({
+      slider: terminalDaysSlider,
+      display: terminalDaysValueDisplay,
+      minPractical: TERMINAL_MIN_PRACTICAL,
+      zeroSliderVal: TERMINAL_ZERO_SLIDER_VAL,
+      getPct: () => terminalPct,
+      setPct: value => { terminalPct = value; },
+      onChange: () => {
+        updateExtremeFootnotes();
+        saveCurveSettings();
+        drawChart();
+      }
     });
-    freshnessDaysSlider.addEventListener('input', event => {
-      freshnessPct = Number(event.currentTarget.value);
-      freshnessDaysValueDisplay.textContent = `${freshnessPct}%`;
-      positionSliderValue(freshnessDaysSlider, freshnessDaysValueDisplay);
-      updateExtremeFootnotes();
-      saveCurveSettings();
-      drawChart();
+
+    bindDetentZeroSlider({
+      slider: freshnessDaysSlider,
+      display: freshnessDaysValueDisplay,
+      minPractical: FRESHNESS_MIN_PRACTICAL,
+      zeroSliderVal: FRESHNESS_ZERO_SLIDER_VAL,
+      getPct: () => freshnessPct,
+      setPct: value => { freshnessPct = value; },
+      onChange: () => {
+        syncCurvatureBounds();
+        updateExtremeFootnotes();
+        saveCurveSettings();
+        drawChart();
+      }
     });
     curvatureSlider.addEventListener('input', event => {
       curvature = Number(event.currentTarget.value);
@@ -2781,14 +2946,15 @@
       saveCurveSettings();
       drawChart();
     });
-    freshnessDaysSlider.value = String(freshnessPct);
-    terminalDaysSlider.value = String(terminalPct);
-    curvatureSlider.value = String(curvature);
+    freshnessDaysSlider.value = String(freshnessPctToSlider(freshnessPct));
+    freshnessDaysSlider.setAttribute('aria-valuetext', `${freshnessPct}%`);
+    terminalDaysSlider.value = String(terminalPctToSlider(terminalPct));
+    terminalDaysSlider.setAttribute('aria-valuetext', `${terminalPct}%`);
     subdivisionsSlider.value = String(subdivisions);
     freshnessDaysValueDisplay.textContent = `${freshnessPct}%`;
     terminalDaysValueDisplay.textContent = `${terminalPct}%`;
+    syncCurvatureBounds();
     updateExtremeFootnotes();
-    curvatureValueDisplay.textContent = curvature.toFixed(1).replace('.', ',');
     subdivisionsValueDisplay.textContent = String(subdivisions);
     function updateSubdivisionsToggle() {
       subdivisionsToggle.setAttribute('aria-pressed', String(subdivisionsEnabled));
