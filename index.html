@@ -2551,6 +2551,50 @@
       return product.curveParams ? product.curveParams.subdivisionsEnabled === true : subdivisionsEnabled;
     }
 
+    function hexToRgbUnit(hex) {
+      const clean = (hex || '').trim().replace('#', '');
+      if (clean.length !== 6) return null;
+      const n = parseInt(clean, 16);
+      if (!Number.isFinite(n)) return null;
+      return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+    }
+
+    function rgbUnitToOklab([r, g, b]) {
+      const lin = c => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+      const rl = lin(r), gl = lin(g), bl = lin(b);
+      const l = Math.cbrt(0.4122214708 * rl + 0.5363325363 * gl + 0.0514459929 * bl);
+      const m = Math.cbrt(0.2119034982 * rl + 0.6806995451 * gl + 0.1073969566 * bl);
+      const s = Math.cbrt(0.0883024619 * rl + 0.2817188376 * gl + 0.6299787005 * bl);
+      return [
+        0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+        1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+        0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
+      ];
+    }
+
+    function perceptualGhostOpacity(hexColor, targetDelta, minAlpha = 0.03, maxAlpha = 0.36) {
+      const fg = hexToRgbUnit(hexColor);
+      const paperHex = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim();
+      const bg = hexToRgbUnit(paperHex) || (window.matchMedia('(prefers-color-scheme: dark)').matches ? [0.129, 0.122, 0.114] : [0.976, 0.973, 0.965]);
+      if (!fg) return 0.16;
+      const bgLab = rgbUnitToOklab(bg);
+      let lo = minAlpha, hi = maxAlpha;
+      for (let i = 0; i < 10; i++) {
+        const mid = (lo + hi) * 0.5;
+        const blended = [
+          fg[0] * mid + bg[0] * (1 - mid),
+          fg[1] * mid + bg[1] * (1 - mid),
+          fg[2] * mid + bg[2] * (1 - mid)
+        ];
+        const lab = rgbUnitToOklab(blended);
+        const dL = lab[0] - bgLab[0], da = lab[1] - bgLab[1], db = lab[2] - bgLab[2];
+        const delta = Math.sqrt(dL * dL + da * da + db * db);
+        if (delta < targetDelta) lo = mid;
+        else hi = mid;
+      }
+      return Number(((lo + hi) * 0.5).toFixed(3));
+    }
+
     function drawChart() {
       const productSignature = products.map(product => `${product.name}:${product.shelf}`).join('|');
       const requiredDays = Math.max(0, ...products.map(product => product.shelf));
@@ -2605,40 +2649,45 @@
         const hasFocus = focusIndex !== null;
         const emphasized = index === focusIndex;
         const endDay = Math.min(maxDays, product.shelf);
-        let path = '';
+        const strokeWidth = hasFocus ? (emphasized ? 3.8 : 2.1) : 2.2;
+        const lineOpacity = hasFocus ? (emphasized ? 1 : .22) : .77;
+        const params = product.curveParams || { freshnessPct, terminalPct, curvature };
+        const { freshnessDay, targetDay } = resolveCurveDays(product, params);
+        const curveStart = targetDay > freshnessDay ? freshnessDay : 0;
+        const clampedStart = Math.min(endDay, Math.max(0, curveStart));
+        const clampedEnd = Math.min(endDay, Math.max(clampedStart, targetDay));
+        let continuousPath = `M${x(0).toFixed(2)},${y(priceAt(product, 0)).toFixed(2)} `;
+        if (clampedStart > 0) {
+          continuousPath += `L${x(clampedStart).toFixed(2)},${y(product.max).toFixed(2)} `;
+        }
+        if (clampedEnd > clampedStart) {
+          const curveSamples = 48;
+          for (let point = 1; point <= curveSamples; point++) {
+            const day = clampedStart + (clampedEnd - clampedStart) * (point / curveSamples);
+            continuousPath += `L${x(day).toFixed(2)},${y(priceAt(product, day)).toFixed(2)} `;
+          }
+        }
+        if (clampedEnd < endDay) {
+          continuousPath += `L${x(endDay).toFixed(2)},${y(product.min).toFixed(2)} `;
+        }
+
+        let path = continuousPath;
         const segments = usesSubdivisions(product) ? priceSegments(product) : [];
         if (segments.length) {
+          const ghostTarget = hasFocus ? (emphasized ? 0.06 : 0.016) : 0.04;
+          const ghostOpacity = perceptualGhostOpacity(product.color, ghostTarget, hasFocus && !emphasized ? 0.01 : 0.025, hasFocus && !emphasized ? 0.09 : 0.28);
+          markup += `<path d="${continuousPath}" fill="none" stroke="${product.color}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round" opacity="${ghostOpacity}" pointer-events="none"/>`;
           path = segments[0].start > 0
             ? `M${x(0).toFixed(2)},${y(product.max).toFixed(2)} L${x(segments[0].start).toFixed(2)},${y(product.max).toFixed(2)} `
             : `M${x(0).toFixed(2)},${y(segments[0].price).toFixed(2)} `;
-          segments.forEach((segment, index) => {
+          segments.forEach((segment, segIndex) => {
             path += `L${x(segment.start).toFixed(2)},${y(segment.price).toFixed(2)} L${x(segment.end).toFixed(2)},${y(segment.price).toFixed(2)} `;
-            if (index < segments.length - 1) path += `L${x(segment.end).toFixed(2)},${y(segments[index + 1].price).toFixed(2)} `;
+            if (segIndex < segments.length - 1) path += `L${x(segment.end).toFixed(2)},${y(segments[segIndex + 1].price).toFixed(2)} `;
           });
           const lastEnd = segments[segments.length - 1].end;
           if (lastEnd < endDay) path += `L${x(lastEnd).toFixed(2)},${y(product.min).toFixed(2)} L${x(endDay).toFixed(2)},${y(product.min).toFixed(2)} `;
-        } else {
-          const params = product.curveParams || { freshnessPct, terminalPct, curvature };
-          const { freshnessDay, targetDay } = resolveCurveDays(product, params);
-          const curveStart = targetDay > freshnessDay ? freshnessDay : 0;
-          const clampedStart = Math.min(endDay, Math.max(0, curveStart));
-          const clampedEnd = Math.min(endDay, Math.max(clampedStart, targetDay));
-          path = `M${x(0).toFixed(2)},${y(priceAt(product, 0)).toFixed(2)} `;
-          if (clampedStart > 0) {
-            path += `L${x(clampedStart).toFixed(2)},${y(product.max).toFixed(2)} `;
-          }
-          if (clampedEnd > clampedStart) {
-            const curveSamples = 48;
-            for (let point = 1; point <= curveSamples; point++) {
-              const day = clampedStart + (clampedEnd - clampedStart) * (point / curveSamples);
-              path += `L${x(day).toFixed(2)},${y(priceAt(product, day)).toFixed(2)} `;
-            }
-          }
-          if (clampedEnd < endDay) {
-            path += `L${x(endDay).toFixed(2)},${y(product.min).toFixed(2)} `;
-          }
         }
-        markup += `<path data-product="${index}" d="${path}" fill="none" stroke="${product.color}" stroke-width="${hasFocus ? (emphasized ? 3.8 : 2.1) : 2.2}" stroke-linecap="round" stroke-linejoin="round" opacity="${hasFocus ? (emphasized ? 1 : .22) : .77}"/>`;
+        markup += `<path data-product="${index}" d="${path}" fill="none" stroke="${product.color}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round" opacity="${lineOpacity}"/>`;
         if (product.shelf <= maxDays) markup += `<circle data-product="${index}" cx="${x(product.shelf)}" cy="${y(priceAt(product, product.shelf))}" r="3.1" fill="var(--paper)" stroke="${product.color}" stroke-width="2" opacity="${hasFocus ? (emphasized ? 1 : .22) : .77}"/>`;
       });
       chart.setAttribute('viewBox', `0 0 ${width} ${height}`);
@@ -2979,6 +3028,12 @@
       saveCurveSettings();
       drawChart();
     });
+    const darkSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    if (typeof darkSchemeQuery.addEventListener === 'function') {
+      darkSchemeQuery.addEventListener('change', drawChart);
+    } else if (typeof darkSchemeQuery.addListener === 'function') {
+      darkSchemeQuery.addListener(drawChart);
+    }
     window.addEventListener('resize', () => {
       drawChart();
       positionAllSliderValues();
