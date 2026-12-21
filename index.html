@@ -169,6 +169,7 @@
       display: flex;
       max-width: 1560px;
       height: 100vh;
+      height: 100dvh;
       min-height: 0;
       flex-direction: column;
       margin: 0 auto;
@@ -1162,8 +1163,8 @@
     }
 
     .tooltip {
-      position: absolute;
-      z-index: 2;
+      position: fixed;
+      z-index: 45;
       display: none;
       min-width: 190px;
       padding: 12px 14px;
@@ -1275,37 +1276,210 @@
       }
     }
 
-    @media (max-width: 860px) {
+    @media (max-width: 1024px) {
+      .app {
+        padding: 15px 18px;
+        gap: 15px;
+      }
+
+      .topbar {
+        gap: 12px 15px;
+      }
+
+      .header-controls {
+        gap: 12px;
+      }
+
+      .curve-controls {
+        gap: 12px;
+      }
+
+      .curve-control label,
+      .subdivision-heading {
+        font-size: 11px;
+      }
+
+      .range-switch {
+        padding: 3px 8px 3px 3px;
+      }
+
+      .range-switch button {
+        padding: 5px 8px;
+        font-size: 12px;
+      }
+
+      .range-unit {
+        font-size: 11px;
+      }
+
+      .layout {
+        grid-template-columns: minmax(264px, 312px) minmax(0, 1fr);
+        gap: 15px;
+      }
+
+      .products {
+        padding: 12px;
+      }
+
+      .product-toolbar {
+        grid-template-columns: 30px minmax(0, 1fr) auto;
+        gap: 6px;
+        margin-bottom: 9px;
+        padding-right: 4px;
+      }
+
+      .product-toolbar .reset-storage,
+      .product-toolbar .preset-select,
+      .product-toolbar .add-product {
+        height: 30px;
+        font-size: 11.5px;
+      }
+
+      .reset-storage {
+        width: 30px;
+      }
+
+      .product-card {
+        grid-template-columns: 28px minmax(0, 1fr) 108px;
+        gap: 7px;
+        padding: 8px;
+      }
+
+      .item-action {
+        width: 28px;
+        height: 28px;
+      }
+
+      .item-action svg {
+        width: 16px;
+        height: 16px;
+      }
+
+      .product-title {
+        grid-template-rows: repeat(3, 28px);
+      }
+
+      .card-tool,
+      .freeze-params {
+        width: 28px;
+        height: 28px;
+      }
+
+      .product-name {
+        font-size: 13.5px;
+      }
+
+      .product-unit {
+        font-size: 11.5px;
+      }
+
+      .input-wrap {
+        grid-template-columns: 20px minmax(0, 1fr) 26px;
+        height: 28px;
+        padding: 0 6px;
+      }
+
+      .prefix,
+      .suffix {
+        font-size: 10px;
+      }
+
+      .input-wrap input {
+        font-size: 12px;
+      }
+
+      .chart-panel {
+        padding: 18px 18px 15px;
+      }
+
+      .chart-heading h2 {
+        font-size: 21px;
+      }
+    }
+
+    @media (min-width: 641px) and (max-height: 540px) {
       .app {
         height: auto;
         min-height: 100vh;
-        padding: 18px;
-        gap: 15px;
+        min-height: 100dvh;
+        padding: 12px 15px;
+        gap: 12px;
+      }
+
+      .brand-name {
+        font-size: 19px;
+      }
+
+      .brand-caption {
+        font-size: 12px;
+      }
+
+      .curve-control {
+        grid-template-rows: 18px 36px;
+        gap: 3px;
+      }
+
+      .curvature-line {
+        height: 36px;
+      }
+
+      .curvature-value {
+        top: 20px;
+        font-size: 11.5px;
       }
 
       .layout {
         flex: 0 0 auto;
-        grid-template-columns: 1fr;
-        gap: 15px;
+        height: clamp(270px, calc(100dvh - 24px), 420px);
+        gap: 12px;
       }
 
       .chart-panel {
-        order: 1;
-        min-height: 460px;
-        padding: 21px 18px 18px;
+        padding: 12px 15px 12px;
       }
 
-      .products {
-        order: 2;
-        max-height: 420px;
+      .chart-heading h2 {
+        font-size: 18px;
       }
 
       .chart-wrap {
-        min-height: 320px;
+        min-height: 165px;
+        margin-top: 9px;
+      }
+
+      .chart-legend {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        gap: 12px;
+        margin-top: 6px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 0 9px;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        mask-image: linear-gradient(to right, transparent, #000 9px, #000 calc(100% - 9px), transparent);
+      }
+
+      .chart-legend::-webkit-scrollbar {
+        display: none;
+      }
+
+      .legend-item {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        font-size: 11.5px;
       }
     }
 
-    @media (max-width: 760px) {
+    @media (max-width: 640px) {
+      .app {
+        height: auto;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: 15px 12px 21px;
+        gap: 12px;
+      }
+
       .topbar {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
@@ -1317,12 +1491,12 @@
         min-width: 0;
         width: 100%;
         justify-content: space-between;
-        gap: 20px;
+        gap: 18px;
       }
 
       .brand-footnotes {
         margin-left: auto;
-        max-width: 185px;
+        max-width: 175px;
         text-align: right;
         white-space: normal;
         font-size: 10px;
@@ -1343,6 +1517,28 @@
         border: 1px solid var(--line);
         border-radius: 14px;
         background: var(--paper);
+      }
+
+      .layout {
+        flex: 0 0 auto;
+        grid-template-columns: 1fr;
+        gap: 15px;
+      }
+
+      .chart-panel {
+        order: 1;
+        min-height: 390px;
+        padding: 18px 12px 15px;
+      }
+
+      .products {
+        order: 2;
+        max-height: 390px;
+      }
+
+      .chart-wrap {
+        min-height: 260px;
+        margin-top: 12px;
       }
 
       .brand-credit {
@@ -1378,7 +1574,17 @@
         font-size: 10.5px;
         margin-left: 2px;
       }
+    }
 
+    @media (max-width: 640px), (pointer: coarse) {
+      .chart-wrap {
+        touch-action: pan-y;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+    }
+
+    @media (max-width: 640px), (pointer: coarse) and (max-height: 540px) {
       .chart-heading.is-inspecting .chart-heading-row {
         opacity: 0;
         pointer-events: none;
@@ -1480,12 +1686,6 @@
         stroke: currentColor;
         stroke-width: 2;
         stroke-linecap: round;
-      }
-
-      .chart-wrap {
-        touch-action: pan-y;
-        user-select: none;
-        -webkit-user-select: none;
       }
 
       .tooltip {
@@ -1970,6 +2170,7 @@
     let selected = null;
     let hovered = null;
     let inspectedDay = null;
+    let activeInputType = 'mouse';
     let isScrubbingChart = false;
     let activeTouchPointerId = null;
     let draggedIndex = null;
@@ -2748,8 +2949,8 @@
           button.setAttribute('aria-pressed', String(Number(button.dataset.range) === maxDays)));
       }
       const bounds = wrap.getBoundingClientRect();
-      const width = Math.max(280, bounds.width);
-      const height = Math.max(300, bounds.height);
+      const width = Math.max(240, bounds.width);
+      const height = Math.max(180, bounds.height);
       const mobile = width < 500;
       const pad = { top: 15, right: mobile ? 18 : 27, bottom: mobileRangeQuery.matches ? 26 : (mobile ? 45 : 48), left: mobile ? 51 : 60 };
       const innerW = width - pad.left - pad.right;
@@ -2832,7 +3033,7 @@
         markup += `<path data-product="${index}" d="${path}" fill="none" stroke="${product.color}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round" opacity="${lineOpacity}"/>`;
         if (product.shelf <= maxDays) markup += `<circle data-product="${index}" cx="${x(product.shelf)}" cy="${y(priceAt(product, product.shelf))}" r="3.1" fill="var(--paper)" stroke="${product.color}" stroke-width="2" opacity="${hasFocus ? (emphasized ? 1 : .22) : .77}"/>`;
       });
-      if (mobileRangeQuery.matches && inspectedDay !== null) {
+      if (compactReadoutQuery.matches && inspectedDay !== null) {
         const clampedDay = Math.max(0, Math.min(maxDays, inspectedDay));
         inspectedDay = clampedDay;
         const focusIdx = hovered !== null && visible[hovered] && products[hovered]
@@ -2852,18 +3053,34 @@
         } else {
           clearMobileReadoutState();
         }
-      } else if (!mobileRangeQuery.matches && inspectedDay !== null) {
+      } else if (!compactReadoutQuery.matches && inspectedDay !== null && activeInputType === 'touch') {
+        const clampedDay = Math.max(0, Math.min(maxDays, inspectedDay));
+        inspectedDay = clampedDay;
+        const gx = x(clampedDay);
+        markup += `<line x1="${gx}" y1="${pad.top}" x2="${gx}" y2="${height - pad.bottom}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3" opacity="0.55" pointer-events="none"/>`;
+        if (hovered !== null && visible[hovered] && products[hovered]) {
+          const focusProduct = products[hovered];
+          const focusPrice = effectivePriceAt(focusProduct, clampedDay);
+          if (focusPrice !== null) {
+            const gy = y(focusPrice);
+            markup += `<circle cx="${gx}" cy="${gy}" r="6" fill="${focusProduct.color}" opacity="0.22" pointer-events="none"/>`;
+            markup += `<circle cx="${gx}" cy="${gy}" r="3.6" fill="var(--paper)" stroke="${focusProduct.color}" stroke-width="2.4" pointer-events="none"/>`;
+          }
+        }
+        if (chartHeading) chartHeading.classList.remove('is-inspecting');
+        if (mobileReadout) mobileReadout.hidden = true;
+      } else if (!compactReadoutQuery.matches && chartHeading && chartHeading.classList.contains('is-inspecting')) {
         clearMobileReadoutState();
       }
       chart.setAttribute('viewBox', `0 0 ${width} ${height}`);
       chart.innerHTML = markup;
-      chart.querySelectorAll('[data-product]').forEach(path => path.addEventListener('mouseenter', () => {
-        if (mobileRangeQuery.matches) return;
+      chart.querySelectorAll('[data-product]').forEach(path => path.addEventListener('pointerenter', event => {
+        if (event.pointerType !== 'mouse' || compactReadoutQuery.matches) return;
         const index = Number(path.dataset.product);
         if (hovered !== index) { hovered = index; drawChart(); }
       }));
       chart.querySelectorAll('[data-product]').forEach(line => line.addEventListener('click', event => {
-        if (mobileRangeQuery.matches && inspectedDay !== null) return;
+        if (inspectedDay !== null && (compactReadoutQuery.matches || activeInputType === 'touch')) return;
         event.stopPropagation();
         selected = Number(line.dataset.product);
         hovered = null;
@@ -2912,8 +3129,8 @@
 
     function getChartPointerCoords(event) {
       const box = wrap.getBoundingClientRect();
-      const width = Math.max(280, box.width);
-      const height = Math.max(300, box.height);
+      const width = Math.max(240, box.width);
+      const height = Math.max(180, box.height);
       const mobile = width < 500;
       const padLeft = mobile ? 51 : 60;
       const padRight = mobile ? 18 : 27;
@@ -2940,25 +3157,58 @@
         hideChartTooltip();
         return;
       }
+      const isTouchInput = event.pointerType === 'touch' || event.pointerType === 'pen';
+      const prevInputType = activeInputType;
+      activeInputType = isTouchInput ? 'touch' : 'mouse';
+      const isCompactMode = compactReadoutQuery.matches;
       const day = Math.max(0, Math.min(maxDays, (svgX - padLeft) / (width - padLeft - padRight) * maxDays));
       const wholeDay = Math.round(day);
       const values = products.length ? products.flatMap(product => [product.max, product.min]) : [0, 1];
       const minValue = Math.max(0, Math.floor(Math.min(...values) / 10) * 10);
       const maxValue = Math.ceil(Math.max(...values) / 10) * 10;
+      const plotWidth = width - padLeft - padRight;
       const plotHeight = height - chartTop - chartBottom;
-      const isMobileChart = mobileRangeQuery.matches;
+      const valueToY = val => chartTop + (maxValue - val) / (maxValue - minValue || 1) * plotHeight;
       let closest = null;
-      let closestDistance = isMobileChart ? Infinity : 15;
+      let closestDistance = isCompactMode ? Infinity : (isTouchInput ? 28 : 15);
       products.forEach((product, index) => {
         if (!visible[index]) return;
-        const price = effectivePriceAt(product, isMobileChart ? wholeDay : day);
-        if (price === null) return;
-        const lineY = chartTop + (maxValue - price) / (maxValue - minValue || 1) * plotHeight;
-        const distance = Math.abs(svgY - lineY);
+        const price = effectivePriceAt(product, isCompactMode ? wholeDay : day);
+        let distance = price !== null ? Math.abs(svgY - valueToY(price)) : Infinity;
+        if (usesSubdivisions(product)) {
+          const segments = priceSegments(product);
+          if (segments.length) {
+            const endDay = Math.min(maxDays, product.shelf);
+            const risers = [];
+            if (segments[0].start > 0 && segments[0].start <= endDay) {
+              risers.push([segments[0].start, product.max, segments[0].price]);
+            }
+            for (let s = 0; s < segments.length - 1; s++) {
+              if (segments[s].end <= endDay) {
+                risers.push([segments[s].end, segments[s].price, segments[s + 1].price]);
+              }
+            }
+            const lastSeg = segments[segments.length - 1];
+            if (lastSeg.end < endDay) {
+              risers.push([lastSeg.end, lastSeg.price, product.min]);
+            }
+            for (const [stepDay, p1, p2] of risers) {
+              const stepX = padLeft + (stepDay / maxDays) * plotWidth;
+              const y1 = valueToY(p1);
+              const y2 = valueToY(p2);
+              const yMin = Math.min(y1, y2);
+              const yMax = Math.max(y1, y2);
+              const dx = Math.abs(svgX - stepX);
+              const dy = svgY < yMin ? yMin - svgY : svgY > yMax ? svgY - yMax : 0;
+              const riserDist = Math.hypot(dx, dy);
+              if (riserDist < distance) distance = riserDist;
+            }
+          }
+        }
         if (distance < closestDistance) { closest = index; closestDistance = distance; }
       });
 
-      if (isMobileChart) {
+      if (isCompactMode) {
         if (closest === null) {
           closest = hovered !== null && visible[hovered]
             ? hovered
@@ -2974,7 +3224,11 @@
         return;
       }
 
-      if (hovered !== closest) { hovered = closest; drawChart(); }
+      const nextInspectedDay = isTouchInput ? wholeDay : null;
+      const needsRedraw = hovered !== closest || inspectedDay !== nextInspectedDay || prevInputType !== activeInputType;
+      hovered = closest;
+      inspectedDay = nextInspectedDay;
+      if (needsRedraw) drawChart();
       updateProductPanel();
       const active = products.map((product, index) => ({ product, index })).filter(({ index }) => visible[index]);
       tooltip.innerHTML = `<strong>Dia ${wholeDay} · preços estimados</strong>` + active.map(({ product, index }) => {
@@ -2985,32 +3239,59 @@
       tooltip.style.display = 'block';
       const tipW = tooltip.offsetWidth || 210;
       const tipH = tooltip.offsetHeight || 160;
-      const leftPos = cursorX + 16 + tipW <= box.width - 8 ? cursorX + 16 : Math.max(8, cursorX - tipW - 16);
-      const topPos = Math.min(Math.max(6, cursorY - 18), Math.max(6, box.height - tipH - 6));
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const margin = 12;
+      let leftPos;
+      let topPos;
+      if (isTouchInput) {
+        const gapX = 36;
+        const gapY = 36;
+        const spaceLeft = event.clientX - gapX - margin;
+        const spaceRight = vw - event.clientX - gapX - margin;
+        const preferRight = spaceRight >= tipW && (spaceRight >= spaceLeft || spaceLeft < tipW);
+        const preferLeft = spaceLeft >= tipW && !preferRight;
+        if (preferRight) {
+          leftPos = event.clientX + gapX;
+          topPos = Math.min(Math.max(margin, event.clientY - tipH / 2), Math.max(margin, vh - tipH - margin));
+        } else if (preferLeft) {
+          leftPos = event.clientX - gapX - tipW;
+          topPos = Math.min(Math.max(margin, event.clientY - tipH / 2), Math.max(margin, vh - tipH - margin));
+        } else {
+          leftPos = Math.min(Math.max(margin, event.clientX - tipW / 2), Math.max(margin, vw - tipW - margin));
+          const spaceAbove = event.clientY - gapY - margin;
+          topPos = spaceAbove >= tipH
+            ? event.clientY - gapY - tipH
+            : Math.min(Math.max(margin, event.clientY + gapY), Math.max(margin, vh - tipH - margin));
+        }
+      } else {
+        const offsetX = 16;
+        const offsetY = 18;
+        leftPos = event.clientX + offsetX + tipW <= vw - margin
+          ? event.clientX + offsetX
+          : Math.max(margin, event.clientX - tipW - offsetX);
+        topPos = Math.min(Math.max(margin, event.clientY - offsetY), Math.max(margin, vh - tipH - margin));
+      }
       tooltip.style.left = `${leftPos}px`;
       tooltip.style.top = `${topPos}px`;
     }
-    wrap.addEventListener('mousemove', event => {
-      if (mobileRangeQuery.matches) return;
+    wrap.addEventListener('pointerdown', event => {
+      const isTouchInput = event.pointerType === 'touch' || event.pointerType === 'pen';
+      if (!isTouchInput && !compactReadoutQuery.matches) return;
+      const { inPlot } = getChartPointerCoords(event);
+      if (!inPlot) {
+        isScrubbingChart = false;
+        activeTouchPointerId = null;
+        hideChartTooltip();
+        return;
+      }
+      isScrubbingChart = true;
+      activeTouchPointerId = event.pointerId;
       updateChartTooltip(event);
     });
-    wrap.addEventListener('pointerdown', event => {
-      if (event.pointerType === 'touch' || mobileRangeQuery.matches) {
-        const { inPlot } = getChartPointerCoords(event);
-        if (!inPlot) {
-          isScrubbingChart = false;
-          activeTouchPointerId = null;
-          hideChartTooltip();
-          return;
-        }
-        isScrubbingChart = true;
-        activeTouchPointerId = event.pointerId;
-        updateChartTooltip(event);
-      }
-    });
     wrap.addEventListener('pointermove', event => {
-      if (!mobileRangeQuery.matches) return;
-      if (event.pointerType === 'touch') {
+      const isTouchInput = event.pointerType === 'touch' || event.pointerType === 'pen';
+      if (isTouchInput) {
         if (!isScrubbingChart || event.pointerId !== activeTouchPointerId) return;
         updateChartTooltip(event);
       } else {
@@ -3025,10 +3306,12 @@
     };
     wrap.addEventListener('pointerup', endChartScrub);
     wrap.addEventListener('pointercancel', endChartScrub);
-    wrap.addEventListener('mouseleave', () => {
-      if (mobileRangeQuery.matches) return;
-      hideChartTooltip();
+    wrap.addEventListener('pointerleave', event => {
+      if (event.pointerType === 'mouse') hideChartTooltip();
     });
+    window.addEventListener('scroll', () => {
+      if (tooltip.style.display === 'block') hideChartTooltip();
+    }, { capture: true, passive: true });
     document.addEventListener('pointerdown', event => {
       if ((tooltip.style.display === 'block' || inspectedDay !== null) && !event.target.closest('#chart-wrap, #mobile-readout')) {
         hideChartTooltip();
@@ -3083,17 +3366,17 @@
     const headerControlsEl = document.querySelector('.header-controls');
     const rangeSwitchEl = document.querySelector('.range-switch');
     const chartRangeSlot = document.querySelector('#chart-range-slot');
-    const mobileRangeQuery = window.matchMedia('(max-width: 760px)');
+    const mobileRangeQuery = window.matchMedia('(max-width: 640px)');
+    const compactReadoutQuery = window.matchMedia('(max-width: 640px), (pointer: coarse) and (max-height: 540px)');
 
     function syncRangeSwitchPlacement() {
       if (!rangeSwitchEl || !headerControlsEl || !chartRangeSlot) return;
       if (mobileRangeQuery.matches) {
-        tooltip.style.display = 'none';
         if (rangeSwitchEl.parentElement !== chartRangeSlot) chartRangeSlot.appendChild(rangeSwitchEl);
-      } else {
-        clearMobileReadoutState();
-        if (rangeSwitchEl.parentElement !== headerControlsEl) headerControlsEl.appendChild(rangeSwitchEl);
+      } else if (rangeSwitchEl.parentElement !== headerControlsEl) {
+        headerControlsEl.appendChild(rangeSwitchEl);
       }
+      hideChartTooltip();
       requestAnimationFrame(() => {
         positionAllSliderValues();
         if (typeof drawChart === 'function') drawChart();
@@ -3104,6 +3387,11 @@
       mobileRangeQuery.addEventListener('change', syncRangeSwitchPlacement);
     } else if (typeof mobileRangeQuery.addListener === 'function') {
       mobileRangeQuery.addListener(syncRangeSwitchPlacement);
+    }
+    if (typeof compactReadoutQuery.addEventListener === 'function') {
+      compactReadoutQuery.addEventListener('change', () => hideChartTooltip());
+    } else if (typeof compactReadoutQuery.addListener === 'function') {
+      compactReadoutQuery.addListener(() => hideChartTooltip());
     }
 
     const footnoteSlot1 = document.querySelector('#footnote-slot-1');
