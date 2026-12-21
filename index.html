@@ -1166,38 +1166,51 @@
       position: fixed;
       z-index: 45;
       display: none;
-      min-width: 190px;
-      padding: 12px 14px;
+      min-width: 192px;
+      padding: 12px 15px;
       border: 1px solid var(--line);
       border-radius: 12px;
-      background: var(--paper);
-      box-shadow: 0 10px 28px rgb(0 0 0 / 14%);
+      background: color-mix(in srgb, var(--paper) 94%, transparent);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 12px 30px rgb(0 0 0 / 12%);
       pointer-events: none;
     }
 
     .tooltip strong {
       display: block;
-      margin-bottom: 6px;
+      margin-bottom: 9px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+      color: var(--ink);
       font-family: var(--font-display);
       font-size: 12.5px;
       font-weight: 700;
-      letter-spacing: -0.01em;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.015em;
+      text-align: center;
     }
 
     .tooltip-row {
       display: flex;
       align-items: center;
-      gap: 7px;
-      margin-top: 4px;
+      gap: 9px;
+      margin-top: 6px;
       color: var(--muted);
       font-size: 12px;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
+      transition: opacity .12s, color .12s;
+    }
+
+    .tooltip-row:first-of-type {
+      margin-top: 0;
     }
 
     .tooltip-row b {
       margin-left: auto;
-      padding-left: 8px;
+      padding-left: 15px;
+      color: var(--ink);
       font-weight: 650;
     }
 
@@ -1210,11 +1223,15 @@
 
     .tooltip-row.is-highlighted {
       color: var(--ink);
-      font-weight: 650;
+      font-weight: 600;
+    }
+
+    .tooltip-row.is-highlighted b {
+      font-weight: 700;
     }
 
     .tooltip-row.is-dimmed {
-      opacity: .38;
+      opacity: .34;
     }
 
     .chart-legend {
@@ -3231,10 +3248,10 @@
       if (needsRedraw) drawChart();
       updateProductPanel();
       const active = products.map((product, index) => ({ product, index })).filter(({ index }) => visible[index]);
-      tooltip.innerHTML = `<strong>Dia ${wholeDay} · preços estimados</strong>` + active.map(({ product, index }) => {
+      tooltip.innerHTML = `<strong>Dia ${wholeDay}</strong>` + active.map(({ product, index }) => {
         const price = effectivePriceAt(product, wholeDay);
         const focusClass = hovered === index ? ' is-highlighted' : hovered !== null ? ' is-dimmed' : '';
-        return `<span class="tooltip-row${focusClass}"><i style="background:${product.color}"></i>${escapeHtml(product.name)}: <b>${price === null ? 'fora do prazo' : money(price)}</b></span>`;
+        return `<span class="tooltip-row${focusClass}"><i style="background:${product.color}"></i>${escapeHtml(product.name)}<b>${price === null ? 'fora do prazo' : money(price)}</b></span>`;
       }).join('');
       tooltip.style.display = 'block';
       const tipW = tooltip.offsetWidth || 210;
