@@ -1112,6 +1112,11 @@
       width: 100%;
       align-items: center;
       justify-content: center;
+      transition: opacity .15s;
+    }
+
+    .mobile-readout {
+      display: none;
     }
 
     .chart-x-footer {
@@ -1373,6 +1378,119 @@
         font-size: 10.5px;
         margin-left: 2px;
       }
+
+      .chart-heading.is-inspecting .chart-heading-row {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .mobile-readout {
+        position: absolute;
+        inset: -3px 0;
+        z-index: 3;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+      }
+
+      .mobile-readout[hidden] {
+        display: none;
+      }
+
+      .mobile-readout-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        max-width: 100%;
+        height: 30px;
+        padding: 0 3px 0 12px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--canvas);
+        color: var(--ink);
+        font-size: 12px;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+        box-shadow: 0 3px 12px rgb(0 0 0 / 8%);
+        pointer-events: auto;
+      }
+
+      .mobile-readout-day {
+        flex: 0 0 auto;
+        color: var(--muted);
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      .mobile-readout-sep {
+        flex: 0 0 auto;
+        color: var(--muted);
+        opacity: 0.55;
+      }
+
+      .mobile-readout-dot {
+        width: 8px;
+        height: 8px;
+        flex: 0 0 auto;
+        border-radius: 50%;
+      }
+
+      .mobile-readout-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-weight: 600;
+      }
+
+      .mobile-readout-price {
+        flex: 0 0 auto;
+        font-family: var(--font-display);
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .mobile-readout-close {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        flex: 0 0 auto;
+        padding: 0;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+        transition: background .15s, color .15s;
+      }
+
+      .mobile-readout-close:hover,
+      .mobile-readout-close:active {
+        background: var(--neutral-soft);
+        color: var(--ink);
+      }
+
+      .mobile-readout-close svg {
+        width: 12px;
+        height: 12px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+      }
+
+      .chart-wrap {
+        touch-action: pan-y;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      .tooltip {
+        display: none !important;
+      }
     }
 
     @media (max-width: 600px) {
@@ -1595,13 +1713,14 @@
         <div id="product-list" class="product-list"></div>
       </aside>
       <section class="panel chart-panel" aria-labelledby="chart-title">
-        <div class="chart-heading">
+        <div class="chart-heading" id="chart-heading">
           <div class="chart-heading-row">
             <div>
               <h2 id="chart-title">Curva de Preços</h2>
             </div>
             <span class="brand-credit">by <a class="brand-author-link" href="https://thalescatao.github.io/" target="_blank" rel="noopener" aria-label="Thales Catão — site principal" title="Thales Catão"><img src="https://thalescatao.github.io/favicon/favicon.svg" alt="Thales Catão" width="24" height="24"></a></span>
           </div>
+          <div class="mobile-readout" id="mobile-readout" aria-live="polite" hidden></div>
         </div>
         <div class="chart-wrap" id="chart-wrap">
           <svg id="chart" role="img" aria-label="Gráfico de curvas de preço dos alimentos frescos"></svg>
@@ -1766,6 +1885,8 @@
     const chart = document.querySelector('#chart');
     const wrap = document.querySelector('#chart-wrap');
     const tooltip = document.querySelector('#tooltip');
+    const chartHeading = document.querySelector('#chart-heading');
+    const mobileReadout = document.querySelector('#mobile-readout');
     const colorPopover = document.querySelector('#color-popover');
     let colorPopoverIndex = null;
     let colorPopoverTrigger = null;
@@ -1848,6 +1969,9 @@
     let subdivisionsEnabled = savedCurveSettings.subdivisionsEnabled === true;
     let selected = null;
     let hovered = null;
+    let inspectedDay = null;
+    let isScrubbingChart = false;
+    let activeTouchPointerId = null;
     let draggedIndex = null;
     const undoHistory = [];
     let pendingFieldSnapshot = null;
@@ -2435,10 +2559,13 @@
     });
 
     document.addEventListener('click', event => {
-      if (event.target.closest('.product-card, [data-product], #add-product, #color-popover')) return;
-      if (selected !== null || hovered !== null) {
+      if (event.target.closest('.product-card, [data-product], #add-product, #color-popover, #chart-wrap, #mobile-readout')) return;
+      if (selected !== null || hovered !== null || inspectedDay !== null) {
         selected = null;
         hovered = null;
+        inspectedDay = null;
+        if (chartHeading) chartHeading.classList.remove('is-inspecting');
+        if (mobileReadout) mobileReadout.hidden = true;
         list.querySelectorAll('.product-card').forEach(card => card.classList.remove('is-active'));
         drawChart();
       }
@@ -2551,6 +2678,21 @@
       return product.curveParams ? product.curveParams.subdivisionsEnabled === true : subdivisionsEnabled;
     }
 
+    function effectivePriceAt(product, day) {
+      const rawPrice = priceAt(product, day);
+      if (rawPrice === null) return null;
+      const hasSubdivisions = usesSubdivisions(product);
+      if (!hasSubdivisions) return rawPrice;
+      const segments = priceSegments(product);
+      const segment = segments.find(item => day >= item.start && day < item.end);
+      const params = product.curveParams || { freshnessPct, terminalPct };
+      const { targetDay } = resolveCurveDays(product, params);
+      const terminalStart = segments.length ? segments[segments.length - 1].end : targetDay;
+      if (day >= terminalStart && day <= product.shelf) return product.min;
+      if (segment) return segment.price;
+      return rawPrice;
+    }
+
     function hexToRgbUnit(hex) {
       const clean = (hex || '').trim().replace('#', '');
       if (clean.length !== 6) return null;
@@ -2598,7 +2740,7 @@
     function drawChart() {
       const productSignature = products.map(product => `${product.name}:${product.shelf}`).join('|');
       const requiredDays = Math.max(0, ...products.map(product => product.shelf));
-      const fittingRange = requiredDays > 60 ? 90 : requiredDays > 30 ? 60 : 30;
+      const fittingRange = requiredDays > 120 ? 150 : requiredDays > 90 ? 120 : requiredDays > 60 ? 90 : requiredDays > 30 ? 60 : 30;
       if (productSignature !== rangeProductSignature) {
         rangeProductSignature = productSignature;
         maxDays = fittingRange;
@@ -2633,7 +2775,7 @@
         markup += `<line x1="${pad.left}" y1="${yy}" x2="${width - pad.right}" y2="${yy}" stroke="var(--chart-grid)" stroke-width="1"/>`;
         markup += `<text x="${pad.left - 12}" y="${yy + 4}" fill="var(--chart-muted)" font-size="${axisFont}" text-anchor="end">${moneyTick(value)}</text>`;
       }
-      const tickStep = maxDays === 30 ? 5 : 10;
+      const tickStep = maxDays === 30 ? 5 : maxDays <= 60 ? 10 : maxDays <= 90 ? (mobile ? 15 : 10) : (mobile ? 30 : 15);
       for (let day = 0; day <= maxDays; day += tickStep) {
         const xx = x(day);
         markup += `<line x1="${xx}" y1="${pad.top}" x2="${xx}" y2="${height - pad.bottom}" stroke="var(--chart-grid)" stroke-width="1"/>`;
@@ -2690,13 +2832,38 @@
         markup += `<path data-product="${index}" d="${path}" fill="none" stroke="${product.color}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round" opacity="${lineOpacity}"/>`;
         if (product.shelf <= maxDays) markup += `<circle data-product="${index}" cx="${x(product.shelf)}" cy="${y(priceAt(product, product.shelf))}" r="3.1" fill="var(--paper)" stroke="${product.color}" stroke-width="2" opacity="${hasFocus ? (emphasized ? 1 : .22) : .77}"/>`;
       });
+      if (mobileRangeQuery.matches && inspectedDay !== null) {
+        const clampedDay = Math.max(0, Math.min(maxDays, inspectedDay));
+        inspectedDay = clampedDay;
+        const focusIdx = hovered !== null && visible[hovered] && products[hovered]
+          ? hovered
+          : (selected !== null && visible[selected] && products[selected] ? selected : visible.findIndex(Boolean));
+        if (focusIdx >= 0 && products[focusIdx]) {
+          const focusProduct = products[focusIdx];
+          const gx = x(clampedDay);
+          markup += `<line x1="${gx}" y1="${pad.top}" x2="${gx}" y2="${height - pad.bottom}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3" opacity="0.65" pointer-events="none"/>`;
+          const focusPrice = effectivePriceAt(focusProduct, clampedDay);
+          if (focusPrice !== null) {
+            const gy = y(focusPrice);
+            markup += `<circle cx="${gx}" cy="${gy}" r="6" fill="${focusProduct.color}" opacity="0.22" pointer-events="none"/>`;
+            markup += `<circle cx="${gx}" cy="${gy}" r="3.6" fill="var(--paper)" stroke="${focusProduct.color}" stroke-width="2.4" pointer-events="none"/>`;
+          }
+          renderMobileReadout(clampedDay, focusIdx);
+        } else {
+          clearMobileReadoutState();
+        }
+      } else if (!mobileRangeQuery.matches && inspectedDay !== null) {
+        clearMobileReadoutState();
+      }
       chart.setAttribute('viewBox', `0 0 ${width} ${height}`);
       chart.innerHTML = markup;
       chart.querySelectorAll('[data-product]').forEach(path => path.addEventListener('mouseenter', () => {
+        if (mobileRangeQuery.matches) return;
         const index = Number(path.dataset.product);
         if (hovered !== index) { hovered = index; drawChart(); }
       }));
       chart.querySelectorAll('[data-product]').forEach(line => line.addEventListener('click', event => {
+        if (mobileRangeQuery.matches && inspectedDay !== null) return;
         event.stopPropagation();
         selected = Number(line.dataset.product);
         hovered = null;
@@ -2705,14 +2872,46 @@
       updateProductPanel();
     }
 
+    function clearMobileReadoutState() {
+      inspectedDay = null;
+      if (chartHeading) chartHeading.classList.remove('is-inspecting');
+      if (mobileReadout) {
+        mobileReadout.hidden = true;
+        mobileReadout.innerHTML = '';
+      }
+    }
+
+    function renderMobileReadout(day, productIndex) {
+      if (!mobileReadout || !chartHeading) return;
+      const product = products[productIndex];
+      if (!product || !visible[productIndex]) {
+        clearMobileReadoutState();
+        return;
+      }
+      const price = effectivePriceAt(product, day);
+      const priceText = price === null ? 'fora do prazo' : money(price);
+      mobileReadout.innerHTML = `<div class="mobile-readout-pill"><span class="mobile-readout-day">Dia ${day}</span><span class="mobile-readout-sep" aria-hidden="true">·</span><i class="mobile-readout-dot" style="background:${product.color}"></i><span class="mobile-readout-name">${escapeHtml(product.name)}</span><strong class="mobile-readout-price">${priceText}</strong><button type="button" class="mobile-readout-close" aria-label="Fechar leitura do dia"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5 9.5 9.5M9.5 2.5l-7 7"/></svg></button></div>`;
+      mobileReadout.hidden = false;
+      chartHeading.classList.add('is-inspecting');
+      const closeBtn = mobileReadout.querySelector('.mobile-readout-close');
+      if (closeBtn) {
+        closeBtn.addEventListener('click', event => {
+          event.stopPropagation();
+          hideChartTooltip();
+        });
+      }
+    }
+
     function hideChartTooltip() {
       tooltip.style.display = 'none';
-      if (hovered !== null) { hovered = null; drawChart(); }
+      const hadInspection = inspectedDay !== null;
+      clearMobileReadoutState();
+      if (hovered !== null || hadInspection) { hovered = null; drawChart(); }
       else updateProductPanel();
     }
 
-    function updateChartTooltip(event) {
-      if (!products.length) { tooltip.style.display = 'none'; return; }
+    function updateChartTooltip(event, { clampHorizontal = false } = {}) {
+      if (!products.length || !visible.some(Boolean)) { hideChartTooltip(); return; }
       const box = wrap.getBoundingClientRect();
       const width = box.width;
       const height = box.height;
@@ -2722,52 +2921,50 @@
       const padRight = width < 500 ? 18 : 27;
       const chartTop = 15;
       const chartBottom = mobileRangeQuery.matches ? 26 : (width < 500 ? 45 : 48);
-      if (cursorX < padLeft || cursorX > width - padRight || cursorY < chartTop || cursorY > height - chartBottom) {
-        hideChartTooltip();
+      if (!clampHorizontal && (cursorX < padLeft || cursorX > width - padRight || cursorY < chartTop || cursorY > height - chartBottom)) {
+        if (!mobileRangeQuery.matches) hideChartTooltip();
         return;
       }
-      const day = Math.max(0, Math.min(maxDays, (cursorX - padLeft) / (width - padLeft - padRight) * maxDays));
+      const clampedX = Math.max(padLeft, Math.min(width - padRight, cursorX));
+      const day = Math.max(0, Math.min(maxDays, (clampedX - padLeft) / (width - padLeft - padRight) * maxDays));
+      const wholeDay = Math.round(day);
       const values = products.length ? products.flatMap(product => [product.max, product.min]) : [0, 1];
       const minValue = Math.max(0, Math.floor(Math.min(...values) / 10) * 10);
       const maxValue = Math.ceil(Math.max(...values) / 10) * 10;
       const plotHeight = height - chartTop - chartBottom;
+      const isMobileChart = mobileRangeQuery.matches;
       let closest = null;
-      let closestDistance = 15;
+      let closestDistance = isMobileChart ? Infinity : 15;
       products.forEach((product, index) => {
         if (!visible[index]) return;
-        const rawPrice = priceAt(product, day);
-        if (rawPrice === null) return;
-        const params = product.curveParams || { freshnessPct, terminalPct };
-        const { targetDay } = resolveCurveDays(product, params);
-        const hasSubdivisions = usesSubdivisions(product);
-        const segments = hasSubdivisions ? priceSegments(product) : [];
-        const segment = segments.find(item => day >= item.start && day < item.end);
-        const terminalStart = segments.length ? segments[segments.length - 1].end : targetDay;
-        const price = hasSubdivisions && day >= terminalStart
-          ? product.min
-          : hasSubdivisions && segment
-            ? segment.price
-            : rawPrice;
+        const price = effectivePriceAt(product, isMobileChart ? wholeDay : day);
+        if (price === null) return;
         const lineY = chartTop + (maxValue - price) / (maxValue - minValue || 1) * plotHeight;
-        const distance = Math.abs(event.clientY - box.top - lineY);
+        const distance = Math.abs(cursorY - lineY);
         if (distance < closestDistance) { closest = index; closestDistance = distance; }
       });
+
+      if (isMobileChart) {
+        if (closest === null) {
+          closest = hovered !== null && visible[hovered]
+            ? hovered
+            : (selected !== null && visible[selected] ? selected : visible.findIndex(Boolean));
+        }
+        tooltip.style.display = 'none';
+        const changed = hovered !== closest || inspectedDay !== wholeDay;
+        hovered = closest;
+        inspectedDay = wholeDay;
+        if (changed) drawChart();
+        else renderMobileReadout(wholeDay, closest);
+        updateProductPanel();
+        return;
+      }
+
       if (hovered !== closest) { hovered = closest; drawChart(); }
       updateProductPanel();
-      const wholeDay = Math.round(day);
       const active = products.map((product, index) => ({ product, index })).filter(({ index }) => visible[index]);
       tooltip.innerHTML = `<strong>Dia ${wholeDay} · preços estimados</strong>` + active.map(({ product, index }) => {
-        const hasSubdivisions = usesSubdivisions(product);
-        const segments = hasSubdivisions ? priceSegments(product) : [];
-        const segment = segments.find(item => wholeDay >= item.start && wholeDay < item.end);
-        const params = product.curveParams || { freshnessPct, terminalPct };
-        const { targetDay } = resolveCurveDays(product, params);
-        const terminalStart = segments.length ? segments[segments.length - 1].end : targetDay;
-        const price = hasSubdivisions && wholeDay >= terminalStart && wholeDay <= product.shelf
-          ? product.min
-          : hasSubdivisions && segment
-            ? segment.price
-            : priceAt(product, wholeDay);
+        const price = effectivePriceAt(product, wholeDay);
         const focusClass = hovered === index ? ' is-highlighted' : hovered !== null ? ' is-dimmed' : '';
         return `<span class="tooltip-row${focusClass}"><i style="background:${product.color}"></i>${escapeHtml(product.name)}: <b>${price === null ? 'fora do prazo' : money(price)}</b></span>`;
       }).join('');
@@ -2779,21 +2976,49 @@
       tooltip.style.left = `${leftPos}px`;
       tooltip.style.top = `${topPos}px`;
     }
-    wrap.addEventListener('mousemove', updateChartTooltip);
-    wrap.addEventListener('pointerdown', event => {
-      if (event.pointerType === 'touch') updateChartTooltip(event);
+    wrap.addEventListener('mousemove', event => {
+      if (mobileRangeQuery.matches) return;
+      updateChartTooltip(event);
     });
-    wrap.addEventListener('mouseleave', hideChartTooltip);
+    wrap.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'touch' || mobileRangeQuery.matches) {
+        isScrubbingChart = true;
+        activeTouchPointerId = event.pointerId;
+        updateChartTooltip(event);
+      }
+    });
+    wrap.addEventListener('pointermove', event => {
+      if (!mobileRangeQuery.matches) return;
+      if (event.pointerType === 'touch') {
+        if (!isScrubbingChart || event.pointerId !== activeTouchPointerId) return;
+        updateChartTooltip(event, { clampHorizontal: true });
+      } else {
+        updateChartTooltip(event);
+      }
+    });
+    const endChartScrub = event => {
+      if (event.pointerId === activeTouchPointerId) {
+        isScrubbingChart = false;
+        activeTouchPointerId = null;
+      }
+    };
+    wrap.addEventListener('pointerup', endChartScrub);
+    wrap.addEventListener('pointercancel', endChartScrub);
+    wrap.addEventListener('mouseleave', () => {
+      if (mobileRangeQuery.matches) return;
+      hideChartTooltip();
+    });
     document.addEventListener('pointerdown', event => {
-      if (tooltip.style.display === 'block' && !event.target.closest('#chart-wrap')) {
+      if ((tooltip.style.display === 'block' || inspectedDay !== null) && !event.target.closest('#chart-wrap, #mobile-readout')) {
         hideChartTooltip();
       }
     }, { capture: true, passive: true });
     document.addEventListener('click', event => {
-      if (event.target.closest('.product-card, [data-product], #color-popover')) return;
-      if (selected !== null || hovered !== null) {
+      if (event.target.closest('.product-card, [data-product], #color-popover, #chart-wrap, #mobile-readout')) return;
+      if (selected !== null || hovered !== null || inspectedDay !== null) {
         selected = null;
         hovered = null;
+        clearMobileReadoutState();
         list.querySelectorAll('.product-card').forEach(card => card.classList.remove('is-active'));
         drawChart();
       }
@@ -2842,9 +3067,11 @@
     function syncRangeSwitchPlacement() {
       if (!rangeSwitchEl || !headerControlsEl || !chartRangeSlot) return;
       if (mobileRangeQuery.matches) {
+        tooltip.style.display = 'none';
         if (rangeSwitchEl.parentElement !== chartRangeSlot) chartRangeSlot.appendChild(rangeSwitchEl);
-      } else if (rangeSwitchEl.parentElement !== headerControlsEl) {
-        headerControlsEl.appendChild(rangeSwitchEl);
+      } else {
+        clearMobileReadoutState();
+        if (rangeSwitchEl.parentElement !== headerControlsEl) headerControlsEl.appendChild(rangeSwitchEl);
       }
       requestAnimationFrame(() => {
         positionAllSliderValues();
