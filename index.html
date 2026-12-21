@@ -2910,23 +2910,37 @@
       else updateProductPanel();
     }
 
-    function updateChartTooltip(event, { clampHorizontal = false } = {}) {
-      if (!products.length || !visible.some(Boolean)) { hideChartTooltip(); return; }
+    function getChartPointerCoords(event) {
       const box = wrap.getBoundingClientRect();
-      const width = box.width;
-      const height = box.height;
+      const width = Math.max(280, box.width);
+      const height = Math.max(300, box.height);
+      const mobile = width < 500;
+      const padLeft = mobile ? 51 : 60;
+      const padRight = mobile ? 18 : 27;
+      const chartTop = 15;
+      const chartBottom = mobileRangeQuery.matches ? 26 : (mobile ? 45 : 48);
       const cursorX = event.clientX - box.left;
       const cursorY = event.clientY - box.top;
-      const padLeft = width < 500 ? 51 : 60;
-      const padRight = width < 500 ? 18 : 27;
-      const chartTop = 15;
-      const chartBottom = mobileRangeQuery.matches ? 26 : (width < 500 ? 45 : 48);
-      if (!clampHorizontal && (cursorX < padLeft || cursorX > width - padRight || cursorY < chartTop || cursorY > height - chartBottom)) {
-        if (!mobileRangeQuery.matches) hideChartTooltip();
+      let svgX = cursorX;
+      let svgY = cursorY;
+      const ctm = typeof chart.getScreenCTM === 'function' ? chart.getScreenCTM() : null;
+      if (ctm && typeof DOMPoint === 'function') {
+        const pt = new DOMPoint(event.clientX, event.clientY).matrixTransform(ctm.inverse());
+        svgX = pt.x;
+        svgY = pt.y;
+      }
+      const inPlot = svgX >= padLeft && svgX <= width - padRight && svgY >= chartTop && svgY <= height - chartBottom;
+      return { box, width, height, padLeft, padRight, chartTop, chartBottom, cursorX, cursorY, svgX, svgY, inPlot };
+    }
+
+    function updateChartTooltip(event) {
+      if (!products.length || !visible.some(Boolean)) { hideChartTooltip(); return; }
+      const { box, width, height, padLeft, padRight, chartTop, chartBottom, cursorX, cursorY, svgX, svgY, inPlot } = getChartPointerCoords(event);
+      if (!inPlot) {
+        hideChartTooltip();
         return;
       }
-      const clampedX = Math.max(padLeft, Math.min(width - padRight, cursorX));
-      const day = Math.max(0, Math.min(maxDays, (clampedX - padLeft) / (width - padLeft - padRight) * maxDays));
+      const day = Math.max(0, Math.min(maxDays, (svgX - padLeft) / (width - padLeft - padRight) * maxDays));
       const wholeDay = Math.round(day);
       const values = products.length ? products.flatMap(product => [product.max, product.min]) : [0, 1];
       const minValue = Math.max(0, Math.floor(Math.min(...values) / 10) * 10);
@@ -2940,7 +2954,7 @@
         const price = effectivePriceAt(product, isMobileChart ? wholeDay : day);
         if (price === null) return;
         const lineY = chartTop + (maxValue - price) / (maxValue - minValue || 1) * plotHeight;
-        const distance = Math.abs(cursorY - lineY);
+        const distance = Math.abs(svgY - lineY);
         if (distance < closestDistance) { closest = index; closestDistance = distance; }
       });
 
@@ -2971,8 +2985,8 @@
       tooltip.style.display = 'block';
       const tipW = tooltip.offsetWidth || 210;
       const tipH = tooltip.offsetHeight || 160;
-      const leftPos = cursorX + 16 + tipW <= width - 8 ? cursorX + 16 : Math.max(8, cursorX - tipW - 16);
-      const topPos = Math.min(Math.max(6, cursorY - 18), Math.max(6, height - tipH - 6));
+      const leftPos = cursorX + 16 + tipW <= box.width - 8 ? cursorX + 16 : Math.max(8, cursorX - tipW - 16);
+      const topPos = Math.min(Math.max(6, cursorY - 18), Math.max(6, box.height - tipH - 6));
       tooltip.style.left = `${leftPos}px`;
       tooltip.style.top = `${topPos}px`;
     }
@@ -2982,6 +2996,13 @@
     });
     wrap.addEventListener('pointerdown', event => {
       if (event.pointerType === 'touch' || mobileRangeQuery.matches) {
+        const { inPlot } = getChartPointerCoords(event);
+        if (!inPlot) {
+          isScrubbingChart = false;
+          activeTouchPointerId = null;
+          hideChartTooltip();
+          return;
+        }
         isScrubbingChart = true;
         activeTouchPointerId = event.pointerId;
         updateChartTooltip(event);
@@ -2991,7 +3012,7 @@
       if (!mobileRangeQuery.matches) return;
       if (event.pointerType === 'touch') {
         if (!isScrubbingChart || event.pointerId !== activeTouchPointerId) return;
-        updateChartTooltip(event, { clampHorizontal: true });
+        updateChartTooltip(event);
       } else {
         updateChartTooltip(event);
       }
